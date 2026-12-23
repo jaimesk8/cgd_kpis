@@ -681,4 +681,114 @@ svg {
     } catch (error) {
       $("feed").textContent =
         "Cannot load prices.json: " + error.message;
-      render()
+      render();
+    }
+  }
+
+  function resetForm() {
+    $("form").reset();
+    $("editid").value = "";
+    $("submit").textContent = "+ Add investment";
+    $("cancel").hidden = true;
+  }
+
+  $("settings").onclick = () => {
+    $("overlay").classList.add("show");
+  };
+
+  $("close").onclick = () => {
+    $("overlay").classList.remove("show");
+  };
+
+  $("cancel").onclick = resetForm;
+  $("refresh").onclick = refresh;
+  $("range").onchange = render;
+
+  $("form").onsubmit = event => {
+    event.preventDefault();
+
+    const date = $("date").value;
+    const amount = Number($("amount").value);
+    const units = $("units").value
+      ? Number($("units").value)
+      : null;
+
+    if (
+      !date ||
+      !(amount > 0) ||
+      (units !== null && !(units > 0))
+    ) {
+      status("Enter a valid date and amount.");
+      return;
+    }
+
+    const id = $("editid").value ||
+      Date.now() + "-" + Math.random();
+
+    const item = { id, date, amount, units };
+
+    const index = data.investments.findIndex(
+      t => t.id === id
+    );
+
+    if (index < 0) {
+      data.investments.push(item);
+    } else {
+      data.investments[index] = item;
+    }
+
+    resetForm();
+    save();
+  };
+
+  $("export").onclick = () => {
+    const blob = new Blob(
+      [JSON.stringify(data, null, 2)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "global-leaders-backup.json";
+    a.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  $("import").onclick = () => $("file").click();
+
+  $("file").onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      const imported = JSON.parse(await file.text());
+
+      if (
+        !Array.isArray(imported.investments) ||
+        !Array.isArray(imported.prices)
+      ) {
+        throw new Error("Invalid backup");
+      }
+
+      if (confirm("Replace existing investments?")) {
+        data = imported;
+        save();
+      }
+
+    } catch (error) {
+      status("Import failed: " + error.message);
+    }
+
+    event.target.value = "";
+  };
+
+  render();
+  refresh();
+})();
+</script>
+
+</body>
+</html>
