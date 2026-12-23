@@ -140,7 +140,7 @@ input {
 
 svg {
   width: 100%;
-  height: 260px;
+  height: 280px;
   touch-action: pan-y;
 }
 
@@ -493,7 +493,7 @@ svg {
     const ns = "http://www.w3.org/2000/svg";
 
     const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 700 260");
+    svg.setAttribute("viewBox", "0 0 700 280");
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", "Portfolio evolution");
 
@@ -545,6 +545,45 @@ svg {
     pointLabel.setAttribute("stroke-width", "4");
     pointLabel.setAttribute("stroke-linejoin", "round");
     svg.append(pointLabel);
+
+    // X-axis with date labels
+    const tickCount = window.innerWidth < 520 ? 3 : 6;
+
+    for (let j = 0; j < tickCount; j++) {
+      const index = Math.round(
+        j * (points.length - 1) / (tickCount - 1)
+      );
+
+      const x = xPos(index);
+      const date = points[index].date;
+
+      const tick = document.createElementNS(ns, "line");
+      tick.setAttribute("x1", x);
+      tick.setAttribute("x2", x);
+      tick.setAttribute("y1", "220");
+      tick.setAttribute("y2", "226");
+      tick.setAttribute("stroke", "#7e9bbb");
+      svg.append(tick);
+
+      const label = document.createElementNS(ns, "text");
+      label.setAttribute("x", x);
+      label.setAttribute("y", "247");
+      label.setAttribute("fill", "#b7c9e0");
+      label.setAttribute("font-size", "12");
+
+      label.setAttribute(
+        "text-anchor",
+        j === 0 ? "start" :
+        j === tickCount - 1 ? "end" : "middle"
+      );
+
+      label.textContent =
+        date.slice(8, 10) + "/" +
+        date.slice(5, 7) + "/" +
+        date.slice(2, 4);
+
+      svg.append(label);
+    }
 
     chart.append(svg);
 
@@ -642,114 +681,4 @@ svg {
     } catch (error) {
       $("feed").textContent =
         "Cannot load prices.json: " + error.message;
-      render();
-    }
-  }
-
-  function resetForm() {
-    $("form").reset();
-    $("editid").value = "";
-    $("submit").textContent = "+ Add investment";
-    $("cancel").hidden = true;
-  }
-
-  $("settings").onclick = () => {
-    $("overlay").classList.add("show");
-  };
-
-  $("close").onclick = () => {
-    $("overlay").classList.remove("show");
-  };
-
-  $("cancel").onclick = resetForm;
-  $("refresh").onclick = refresh;
-  $("range").onchange = render;
-
-  $("form").onsubmit = event => {
-    event.preventDefault();
-
-    const date = $("date").value;
-    const amount = Number($("amount").value);
-    const units = $("units").value
-      ? Number($("units").value)
-      : null;
-
-    if (
-      !date ||
-      !(amount > 0) ||
-      (units !== null && !(units > 0))
-    ) {
-      status("Enter a valid date and amount.");
-      return;
-    }
-
-    const id = $("editid").value ||
-      Date.now() + "-" + Math.random();
-
-    const item = { id, date, amount, units };
-
-    const index = data.investments.findIndex(
-      t => t.id === id
-    );
-
-    if (index < 0) {
-      data.investments.push(item);
-    } else {
-      data.investments[index] = item;
-    }
-
-    resetForm();
-    save();
-  };
-
-  $("export").onclick = () => {
-    const blob = new Blob(
-      [JSON.stringify(data, null, 2)],
-      { type: "application/json" }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-
-    a.href = url;
-    a.download = "global-leaders-backup.json";
-    a.click();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  $("import").onclick = () => $("file").click();
-
-  $("file").onchange = async event => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    try {
-      const imported = JSON.parse(await file.text());
-
-      if (
-        !Array.isArray(imported.investments) ||
-        !Array.isArray(imported.prices)
-      ) {
-        throw new Error("Invalid backup");
-      }
-
-      if (confirm("Replace existing investments?")) {
-        data = imported;
-        save();
-      }
-
-    } catch (error) {
-      status("Import failed: " + error.message);
-    }
-
-    event.target.value = "";
-  };
-
-  render();
-  refresh();
-})();
-</script>
-
-</body>
-</html>
+      render()
